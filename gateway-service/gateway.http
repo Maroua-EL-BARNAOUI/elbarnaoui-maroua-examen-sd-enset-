@@ -1,0 +1,16 @@
+@gateway = http://localhost:8080
+
+### Sonde de la passerelle
+GET {{gateway}}/actuator/health
+
+### Vérifier le preflight du frontend
+OPTIONS {{gateway}}/api/beneficiaries/commands/create
+Origin: http://localhost:5173
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type
+
+### Vérifier le routage via Eureka
+GET {{gateway}}/api/beneficiaries/queries/all
+
+###
+GET {{gateway}}/api/transfers/queries/all
