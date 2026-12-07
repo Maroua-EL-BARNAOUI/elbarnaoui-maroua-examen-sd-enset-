@@ -39,6 +39,13 @@ public class TransferQueryHandlers {
     }
 
     @QueryHandler
+    public List<TransferView> handle(TransferQueries.FindByStatus query) {
+        return repository.findByEtatOrderByDateDescIdAsc(query.etat()).stream()
+                .map(TransferProjection::toView)
+                .toList();
+    }
+
+    @QueryHandler
     public List<TransferEventView> handle(TransferQueries.FindEvents query) {
         return eventStore.readEvents(query.id().toString()).asStream()
                 .map(event -> new TransferEventView(event.getSequenceNumber(), event.getTimestamp(),
