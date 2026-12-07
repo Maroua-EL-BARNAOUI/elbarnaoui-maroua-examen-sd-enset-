@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:8081
+@beneficiaries = {{baseUrl}}/api/beneficiaries
+
+### Créer un bénéficiaire de test (201)
+# @name createBeneficiary
+POST {{beneficiaries}}/commands/create
+Content-Type: application/json
+
+{
+  "nom": "Amrani",
+  "prenom": "Lina",
+  "rib": "999000000000000000000170",
+  "typePersonne": "PHYSIQUE"
+}
+
+### Refuser un RIB avec une clé invalide (400)
+POST {{beneficiaries}}/commands/create
+Content-Type: application/json
+
+{
+  "nom": "Amrani",
+  "prenom": "Lina",
+  "rib": "999000000000000000000100",
+  "typePersonne": "PHYSIQUE"
+}
+
+### Lister les projections après leur mise à jour (200)
+GET {{beneficiaries}}/queries/all
+
+### Consulter le bénéficiaire (200)
+GET {{beneficiaries}}/queries/{{createBeneficiary.response.body.$.id}}
+
+### Modifier le bénéficiaire (204)
+PUT {{beneficiaries}}/commands/{{createBeneficiary.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "nom": "Amrani",
+  "prenom": "Lina Mariam",
+  "rib": "999000000000000000000170",
+  "typePersonne": "PHYSIQUE"
+}
+
+### Supprimer le bénéficiaire (204)
+DELETE {{beneficiaries}}/commands/{{createBeneficiary.response.body.$.id}}
+
+### Vérifier les événements conservés après suppression (200)
+GET {{beneficiaries}}/queries/{{createBeneficiary.response.body.$.id}}/events
+
+### Vérifier l’absence du bénéficiaire après mise à jour de la projection (404)
+GET {{beneficiaries}}/queries/{{createBeneficiary.response.body.$.id}}
