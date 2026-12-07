@@ -1,0 +1,14 @@
+.git
+.idea
+.agents
+.codex
+.aws
+.github
+**/target
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+frontend
+docs

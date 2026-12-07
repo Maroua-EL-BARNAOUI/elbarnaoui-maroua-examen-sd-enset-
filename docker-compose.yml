@@ -1,0 +1,225 @@
+name: banking-poc
+
+x-http-health: &http-health
+  interval: 6s
+  timeout: 4s
+  start_period: 35s
+  retries: 20
+
+x-java-service: &java-service
+  init: true
+  networks: [banking]
+
+x-maven-args: &maven-args
+  MAVEN_CENTRAL_URL: ${MAVEN_CENTRAL_URL:-https://maven-central.storage-download.googleapis.com/maven2}
+
+x-registry: &registry
+  EUREKA_URL: http://discovery-service:8761/eureka/
+  JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m
+
+x-cloud-env: &cloud-env
+  <<: *registry
+  CONFIG_SERVER_URL: http://config-service:8888
+
+x-domain: &domain
+  <<: *cloud-env
+  AXON_SERVER: axon-server:8124
+  DB_USER: ${DB_USER:-banking}
+  DB_PASSWORD: ${DB_PASSWORD:?renseigner DB_PASSWORD}
+
+x-domain-dependencies: &domain-dependencies
+  discovery-service: { condition: service_healthy }
+  config-service: { condition: service_healthy }
+  axon-server: { condition: service_healthy }
+  postgres: { condition: service_healthy }
+
+services:
+  axon-server:
+    image: axoniq/axonserver:2025.2.14
+    hostname: axon-server
+    networks: [banking]
+    ports:
+      - "127.0.0.1:${AXON_HTTP_PORT:-8024}:8024"
+      - "127.0.0.1:${AXON_GRPC_PORT:-8124}:8124"
+    environment:
+      AXONIQ_AXONSERVER_HOSTNAME: axon-server
+      AXONIQ_AXONSERVER_AUTOCLUSTER_FIRST: axon-server
+      AXONIQ_AXONSERVER_AUTOCLUSTER_CONTEXTS: _admin,default
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+      - axon-log:/axonserver/log
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "bash", "-ec", "{ printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&0; grep -q '200'; } 0<>/dev/tcp/127.0.0.1/8024"]
+
+  postgres:
+    image: postgres:17.9
+    networks: [banking]
+    environment:
+      POSTGRES_USER: ${DB_USER:-banking}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?renseigner DB_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./docker/postgres/01-databases.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      <<: *http-health
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d postgres"]
+
+  discovery-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: discovery-service/Dockerfile
+      args: *maven-args
+    ports:
+      - "127.0.0.1:${DISCOVERY_PORT:-8761}:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_INSTANCE_HOSTNAME: discovery-service
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8761/actuator/health"]
+
+  config-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: config-service/Dockerfile
+      args: *maven-args
+    depends_on:
+      discovery-service: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${CONFIG_PORT:-8888}:8888"
+    volumes:
+      - ./config-repo:/config-repo:ro
+    environment:
+      <<: *registry
+      CONFIG_REPO_LOCATION: file:/config-repo/
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8888/actuator/health"]
+
+  beneficiary-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: beneficiary-service/Dockerfile
+      args: *maven-args
+    depends_on: *domain-dependencies
+    environment:
+      <<: *domain
+      BENEFICIARY_DB_URL: jdbc:postgresql://postgres:5432/beneficiaries
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+
+  transfer-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: transfer-service/Dockerfile
+      args: *maven-args
+    depends_on: *domain-dependencies
+    environment:
+      <<: *domain
+      TRANSFER_DB_URL: jdbc:postgresql://postgres:5432/transfers
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health"]
+
+  gateway-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: gateway-service/Dockerfile
+      args: *maven-args
+    depends_on:
+      discovery-service: { condition: service_healthy }
+      config-service: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    environment:
+      <<: *cloud-env
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:5173,http://localhost:3000}
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+
+  chat-bot-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: chat-bot-service/Dockerfile
+      args: *maven-args
+    depends_on:
+      beneficiary-service: { condition: service_healthy }
+      transfer-service: { condition: service_healthy }
+    environment:
+      <<: *cloud-env
+      SPRING_PROFILES_ACTIVE: ${CHAT_PROFILE:-default}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      BENEFICIARY_MCP_URL: http://beneficiary-service:8081
+      TRANSFER_MCP_URL: http://transfer-service:8082
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/actuator/health"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: [start-dev]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [banking]
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8090}:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${DB_USER:-banking}
+      KC_DB_PASSWORD: ${DB_PASSWORD:?renseigner DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?renseigner KEYCLOAK_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+    healthcheck:
+      <<: *http-health
+      start_period: 120s
+      test: ["CMD", "bash", "-ec", "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep -q '200'; } 0<>/dev/tcp/127.0.0.1/9000"]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    networks: [banking]
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "ollama", "list"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    depends_on:
+      gateway-service: { condition: service_healthy }
+    networks: [banking]
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+
+networks:
+  banking:
+
+volumes:
+  axon-data:
+  axon-events:
+  axon-log:
+  pg-data:
+  ollama-data:

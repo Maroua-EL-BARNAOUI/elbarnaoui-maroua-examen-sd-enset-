@@ -78,3 +78,24 @@ npm run dev
 ```
 
 Ouvrir `http://localhost:5173`. L’interface interroge la passerelle sur `http://localhost:8080` et permet de gérer les bénéficiaires, les virements et la conversation. La commande `npm run build` vérifie TypeScript et produit le site statique dans `dist/`.
+
+### Lancer la pile Docker
+
+Copier `.env.example` vers `.env` et choisir les deux mots de passe locaux. Depuis la racine, construire et démarrer la pile.
+
+```sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+bash scripts/smoke-test.sh
+```
+
+Le frontend Docker répond sur `http://localhost:3000`. Les interfaces Axon Server et Keycloak sont sur les ports 8024 et 8090. Les ports publiés sont limités à la boucle locale. Les données Axon et PostgreSQL sont conservées dans des volumes. Dans Compose, les scénarios HTTP métier passent par la passerelle sur le port 8080.
+
+La construction Compose utilise un miroir public de Maven Central. `MAVEN_CENTRAL_URL` permet de sélectionner le dépôt adapté au réseau de la machine de construction.
+
+Le chatbot Docker attend par défaut Ollama sur la machine hôte et utilise `llama3.2:3b`. Pour utiliser Ollama dans Docker, régler `OLLAMA_URL=http://ollama:11434` dans `.env`, puis démarrer avec `docker compose --profile ollama up -d` et exécuter `docker compose exec ollama ollama pull llama3.2:3b`.
+
+### CI et déploiement
+
+GitHub Actions exécute les tests Java et la compilation frontend, puis construit les sept images. Activer la variable de dépôt `PUBLISH_GHCR=true` pour publier les images de `main` avec le SHA du commit. Sur la machine de déploiement, après préparation des secrets et des paramètres réseau, lancer `docker compose up -d --build` ou remplacer les sections `build` par les références GHCR du même commit, puis exécuter le smoke test.
