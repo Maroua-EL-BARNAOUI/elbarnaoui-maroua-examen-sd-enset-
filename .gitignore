@@ -1,0 +1,15 @@
+# Maven
+target/
+
+# Frontend
+node_modules/
+dist/
+
+# Configuration locale
+.env
+.env.*
+!.env.example
+
+# IntelliJ IDEA
+.idea/
+*.iml
