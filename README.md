@@ -68,3 +68,13 @@ Le compte source dispose d’un solde simulé de 1 000 à 21 000 DH, déterminé
 Le chatbot se connecte aux deux services métier par MCP Streamable HTTP sur `/mcp`. Démarrer les services métier avant le chatbot, puis préparer le modèle Ollama avec `ollama pull qwen2.5:3b`. Le modèle se configure avec `OLLAMA_MODEL`, et l’API Ollama avec `OLLAMA_URL`.
 
 Pour OpenAI, activer le profil Spring `openai` et renseigner les variables locales `OPENAI_API_KEY` et, si besoin, `OPENAI_MODEL`. Les scénarios de consultation, de mémoire et de refus d’écriture figurent dans `chat-bot-service/chat.http`.
+
+### Démarrer l’interface
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Ouvrir `http://localhost:5173`. L’interface interroge la passerelle sur `http://localhost:8080` et permet de gérer les bénéficiaires, les virements et la conversation. La commande `npm run build` vérifie TypeScript et produit le site statique dans `dist/`.

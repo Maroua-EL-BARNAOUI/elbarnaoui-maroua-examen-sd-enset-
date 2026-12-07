@@ -9,10 +9,16 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json, application/problem+json');
   if (options.body) {
     headers.set('Content-Type', 'application/json');
   }
-  const response = await fetch(gateway + path, { ...options, headers });
+  let response: Response;
+  try {
+    response = await fetch(gateway + path, { ...options, headers });
+  } catch {
+    throw new ApiError(0, 'La passerelle est indisponible. Vérifiez que les services sont démarrés.');
+  }
   if (!response.ok) {
     const problem = await response.json().catch(() => null) as { detail?: string; message?: string } | null;
     throw new ApiError(response.status, problem?.detail || problem?.message ||

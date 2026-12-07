@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { banking, errorMessage, waitForProjection } from './api';
+import { ApiError, banking, errorMessage, waitForProjection } from './api';
 import type { BankEvent, Beneficiary, Transfer, TransferAction, TransferDraft, TransferStatus, TransferType } from './api';
 
 const empty: TransferDraft = { beneficiaryId: '', ribSource: '', montant: '', description: '', type: 'NORMAL' };
@@ -23,11 +23,12 @@ export function Transfers() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ text: '', error: false });
 
-  async function refresh() {
+  async function refresh(clearError = false) {
     try {
       const [transfers, people] = await Promise.all([banking.transfers(), banking.beneficiaries()]);
       setRows(transfers);
       setBeneficiaries(people);
+      if (clearError) setNotice(previous => previous.error ? { text: '', error: false } : previous);
     } catch (error) {
       setNotice({ text: errorMessage(error), error: true });
       setRows(previous => previous ?? []);
@@ -69,6 +70,7 @@ export function Transfers() {
       await refresh();
       if (history?.id === id) await showHistory(id);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) await refresh();
       setNotice({ text: errorMessage(error), error: true });
     } finally {
       setBusy(false);
@@ -84,7 +86,7 @@ export function Transfers() {
     <section aria-labelledby="transfers-title">
       <div className="page-heading">
         <div><h1 id="transfers-title">Virements</h1><p>Créez un virement et suivez son traitement.</p></div>
-        <button type="button" className="secondary" disabled={busy} onClick={() => void refresh()}>Actualiser</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => void refresh(true)}>Actualiser</button>
       </div>
       {notice.text && <p className={notice.error ? 'notice error' : 'notice'} role={notice.error ? 'alert' : 'status'}>
         {notice.text}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Beneficiaries } from './Beneficiaries';
+import { ChatWidget } from './ChatWidget';
 import { Transfers } from './Transfers';
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
       <main>
         {page === 'beneficiaries' ? <Beneficiaries /> : <Transfers />}
       </main>
+      <ChatWidget />
     </>
   );
 }

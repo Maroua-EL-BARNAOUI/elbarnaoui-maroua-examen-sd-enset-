@@ -12,9 +12,10 @@ export function Beneficiaries() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ text: '', error: false });
 
-  async function refresh() {
+  async function refresh(clearError = false) {
     try {
       setRows(await banking.beneficiaries());
+      if (clearError) setNotice(previous => previous.error ? { text: '', error: false } : previous);
     } catch (error) {
       setNotice({ text: errorMessage(error), error: true });
       setRows(previous => previous ?? []);
@@ -83,7 +84,7 @@ export function Beneficiaries() {
           <h1 id="beneficiaries-title">Bénéficiaires</h1>
           <p>Gérez les destinataires de vos virements.</p>
         </div>
-        <button type="button" className="secondary" disabled={busy} onClick={() => void refresh()}>Actualiser</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => void refresh(true)}>Actualiser</button>
       </div>
       {notice.text && <p className={notice.error ? 'notice error' : 'notice'} role={notice.error ? 'alert' : 'status'}>
         {notice.text}
