@@ -54,3 +54,16 @@ spring:
         options:
           model: ${OPENAI_MODEL:gpt-4o-mini}
           temperature: 0.1
+
+---
+spring:
+  config:
+    activate:
+      on-profile: secure
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8090/realms/banking}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8090/realms/banking/protocol/openid-connect/certs}
+          audiences: banking-api

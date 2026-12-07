@@ -41,6 +41,18 @@ await_transfer() {
 }
 
 request 200 GET /actuator/health
+for route in /api/beneficiaries/queries/all /api/transfers/queries/all; do
+  for ((attempt=1; attempt<=45; attempt++)); do
+    status="$(curl -sS --max-time 10 -o "$body" -w '%{http_code}' "${auth[@]}" "$base$route")"
+    if [[ "$status" != 503 || "$attempt" == 45 ]]; then break; fi
+    sleep 1
+  done
+  if [[ "$status" != 200 ]]; then
+    printf 'La route %s répond HTTP %s. Vérifier Eureka et BANKING_TOKEN.\n' "$route" "$status" >&2
+    cat "$body" >&2
+    exit 1
+  fi
+done
 request 400 POST /api/beneficiaries/commands/create \
   --data '{"nom":"Test","prenom":"Lina","rib":"123456789000000000000000","typePersonne":"PHYSIQUE"}'
 request 201 POST /api/beneficiaries/commands/create \

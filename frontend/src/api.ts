@@ -1,3 +1,5 @@
+import { accessToken } from './auth';
+
 const gateway = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 
 export class ApiError extends Error {
@@ -9,6 +11,12 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
+  try {
+    const token = await accessToken();
+    if (token) headers.set('Authorization', 'Bearer ' + token);
+  } catch {
+    throw new ApiError(401, 'Votre session a expiré. Reconnectez-vous.');
+  }
   headers.set('Accept', 'application/json, application/problem+json');
   if (options.body) {
     headers.set('Content-Type', 'application/json');

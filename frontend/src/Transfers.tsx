@@ -15,7 +15,7 @@ const actions: { name: TransferAction; text: string; target: TransferStatus }[] 
 const currency = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
 const dateFormat = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'medium', timeStyle: 'short' });
 
-export function Transfers() {
+export function Transfers({ canManage }: { canManage: boolean }) {
   const [rows, setRows] = useState<Transfer[] | null>(null);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [draft, setDraft] = useState<TransferDraft>(empty);
@@ -109,7 +109,7 @@ export function Transfers() {
                     <td data-label="État"><span className={'status ' + item.etat.toLowerCase()}>{statusLabels[item.etat]}</span></td>
                     <td data-label="Actions"><div className="row-actions">
                       {actions.map(action => <button key={action.name} type="button" className="secondary compact"
-                        disabled={busy || item.etat !== 'PENDING'}
+                        disabled={busy || item.etat !== 'PENDING' || (action.name !== 'cancel' && !canManage)}
                         onClick={() => void changeState(item.id, action.name, action.target)}>{action.text}</button>)}
                       <button type="button" className="secondary compact" onClick={() => void showHistory(item.id)}>Historique</button>
                     </div></td>

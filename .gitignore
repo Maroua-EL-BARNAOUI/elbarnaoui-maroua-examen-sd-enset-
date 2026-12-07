@@ -13,3 +13,9 @@ dist/
 # IntelliJ IDEA
 .idea/
 *.iml
+
+# Rapport et captures locaux
+docs/rapport.md
+docs/rapport.pdf
+docs/generer-pdf.sh
+docs/captures/

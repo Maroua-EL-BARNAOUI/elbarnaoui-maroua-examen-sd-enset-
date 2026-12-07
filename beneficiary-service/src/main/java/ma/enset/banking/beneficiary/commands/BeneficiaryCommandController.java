@@ -10,12 +10,14 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.net.URI;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/beneficiaries/commands")
+@PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
 public class BeneficiaryCommandController {
 
     private final CommandGateway commandGateway;

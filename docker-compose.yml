@@ -20,6 +20,9 @@ x-registry: &registry
 x-cloud-env: &cloud-env
   <<: *registry
   CONFIG_SERVER_URL: http://config-service:8888
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-secure}
+  OIDC_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8090}/realms/banking
+  OIDC_JWK_SET_URI: http://keycloak:8080/realms/banking/protocol/openid-connect/certs
 
 x-domain: &domain
   <<: *cloud-env
@@ -159,7 +162,7 @@ services:
       transfer-service: { condition: service_healthy }
     environment:
       <<: *cloud-env
-      SPRING_PROFILES_ACTIVE: ${CHAT_PROFILE:-default}
+      SPRING_PROFILES_ACTIVE: "${APP_PROFILE:-secure},${CHAT_PROFILE:-default}"
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
@@ -171,13 +174,16 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: [start-dev]
+    command: [start-dev, --import-realm]
     depends_on:
       postgres: { condition: service_healthy }
     networks: [banking]
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8090}:8080"
+    volumes:
+      - ./docker/keycloak/banking-realm.json:/opt/keycloak/data/import/banking-realm.json:ro
     environment:
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8090}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${DB_USER:-banking}
@@ -205,6 +211,8 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+        VITE_AUTH_ENABLED: ${VITE_AUTH_ENABLED:-true}
+        VITE_OIDC_URL: http://localhost:${KEYCLOAK_PORT:-8090}
     depends_on:
       gateway-service: { condition: service_healthy }
     networks: [banking]

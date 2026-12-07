@@ -19,7 +19,7 @@ Les services Java 21 utilisent Spring Boot et sont réunis dans un projet Maven 
 ## Prérequis
 
 - JDK 21 et Maven 3.9 ou supérieur pour les services Java.
-- Node.js et npm pour le frontend.
+- Node.js 22.12 ou supérieur et npm pour le frontend.
 - Docker avec Docker Compose pour démarrer l’environnement complet.
 
 ## Démarrage prévu
@@ -39,7 +39,7 @@ Les services Java 21 utilisent Spring Boot et sont réunis dans un projet Maven 
 
 ## État du projet
 
-Le dépôt contient le POM parent, le serveur Eureka et le serveur de configuration. Pour compiler et vérifier les modules disponibles, exécuter `mvn clean verify` à la racine.
+Pour vérifier les six services et exécuter leurs tests, lancer `mvn clean verify` à la racine.
 
 ### Démarrer Eureka en local
 
@@ -87,8 +87,9 @@ Copier `.env.example` vers `.env` et choisir les deux mots de passe locaux. Depu
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps
-bash scripts/smoke-test.sh
 ```
+
+Le profil sécurisé importe le realm Keycloak `banking`. Créer un utilisateur de test et attribuer le rôle `CLIENT` ou `ADMIN` avant la connexion au frontend. Pour le scénario complet, définir localement `BANKING_TOKEN` avec un jeton d’administrateur, puis lancer `bash scripts/smoke-test.sh`. [Configuration et vérifications de sécurité](docs/securite.md)
 
 Le frontend Docker répond sur `http://localhost:3000`. Les interfaces Axon Server et Keycloak sont sur les ports 8024 et 8090. Les ports publiés sont limités à la boucle locale. Les données Axon et PostgreSQL sont conservées dans des volumes. Dans Compose, les scénarios HTTP métier passent par la passerelle sur le port 8080.
 
@@ -99,3 +100,5 @@ Le chatbot Docker attend par défaut Ollama sur la machine hôte et utilise `lla
 ### CI et déploiement
 
 GitHub Actions exécute les tests Java et la compilation frontend, puis construit les sept images. Activer la variable de dépôt `PUBLISH_GHCR=true` pour publier les images de `main` avec le SHA du commit. Sur la machine de déploiement, après préparation des secrets et des paramètres réseau, lancer `docker compose up -d --build` ou remplacer les sections `build` par les références GHCR du même commit, puis exécuter le smoke test.
+
+La vue d’ensemble des services, le diagramme de classes et la séquence d’un virement figurent dans la documentation technique. [Architecture](docs/architecture.md)
