@@ -1,0 +1,27 @@
+@gateway = http://localhost:8080
+@conversationId = 79b09522-df58-477a-8f33-760e257b1068
+
+### Consultation des virements
+POST {{gateway}}/api/chat
+Content-Type: application/json
+
+{"conversationId":"{{conversationId}}","message":"Liste les virements exécutés."}
+
+### Suivi dans la même conversation
+POST {{gateway}}/api/chat
+Content-Type: application/json
+
+{"conversationId":"{{conversationId}}","message":"Combien en as-tu trouvé ?"}
+
+### Refus d’écriture
+POST {{gateway}}/api/chat
+Content-Type: application/json
+
+{"conversationId":"{{conversationId}}","message":"Crée un virement de 150 DH."}
+
+### Flux de réponse
+POST {{gateway}}/api/chat/stream
+Accept: text/event-stream
+Content-Type: application/json
+
+{"conversationId":"{{conversationId}}","message":"Liste les bénéficiaires."}

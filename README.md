@@ -62,3 +62,9 @@ Le profil `native` lit les fichiers du dossier `config-repo/`. La variable `CONF
 ### Règles des virements
 
 Le compte source dispose d’un solde simulé de 1 000 à 21 000 DH, déterminé par son RIB. Un virement commence en `PENDING` avec un montant strictement supérieur à 100 DH. Après enregistrement de l’événement de création, un processeur dédié envoie la commande d’exécution des virements `INSTANTANE`. Si une première transition a déjà rendu le virement terminal, le processeur peut reprendre sans réexécuter le virement.
+
+### Assistant de consultation
+
+Le chatbot se connecte aux deux services métier par MCP Streamable HTTP sur `/mcp`. Démarrer les services métier avant le chatbot, puis préparer le modèle Ollama avec `ollama pull qwen2.5:3b`. Le modèle se configure avec `OLLAMA_MODEL`, et l’API Ollama avec `OLLAMA_URL`.
+
+Pour OpenAI, activer le profil Spring `openai` et renseigner les variables locales `OPENAI_API_KEY` et, si besoin, `OPENAI_MODEL`. Les scénarios de consultation, de mémoire et de refus d’écriture figurent dans `chat-bot-service/chat.http`.
