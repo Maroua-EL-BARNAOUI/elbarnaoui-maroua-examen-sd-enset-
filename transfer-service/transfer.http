@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:8082
+@transfers = {{baseUrl}}/api/transfers
+# Remplacer par l’identifiant obtenu dans beneficiary.http.
+@beneficiaryId = 23c79d86-45bb-420d-80a0-ece3c5cb2c17
+
+### Créer un virement normal (201)
+# @name createTransfer
+POST {{transfers}}/commands/create
+Content-Type: application/json
+
+{"beneficiaryId":"{{beneficiaryId}}","ribSource":"999000000000000000000170","montant":150.25,"description":"Virement de test","type":"NORMAL"}
+
+### Refuser un montant égal à 100 DH (400)
+POST {{transfers}}/commands/create
+Content-Type: application/json
+
+{"beneficiaryId":"{{beneficiaryId}}","ribSource":"999000000000000000000170","montant":100.00,"description":"Montant au seuil","type":"NORMAL"}
+
+### Refuser un solde insuffisant (400)
+POST {{transfers}}/commands/create
+Content-Type: application/json
+
+{"beneficiaryId":"{{beneficiaryId}}","ribSource":"999000000000000000000170","montant":21001.00,"description":"Solde insuffisant","type":"NORMAL"}
+
+### Exécuter depuis PENDING (204)
+PUT {{transfers}}/commands/{{createTransfer.response.body.$.id}}/execute
+
+### Refuser une transition après exécution (409)
+PUT {{transfers}}/commands/{{createTransfer.response.body.$.id}}/cancel
+
+### Liste des virements (200)
+GET {{transfers}}/queries/all
+
+### Liste des virements du bénéficiaire (200)
+GET {{transfers}}/queries/by-beneficiary/{{beneficiaryId}}
+
+### Virement et historique (200)
+GET {{transfers}}/queries/{{createTransfer.response.body.$.id}}
+
+###
+GET {{transfers}}/queries/{{createTransfer.response.body.$.id}}/events
+
+### Créer un virement instantané (201)
+# @name createInstantTransfer
+POST {{transfers}}/commands/create
+Content-Type: application/json
+
+{"beneficiaryId":"{{beneficiaryId}}","ribSource":"999000000000000000000170","montant":250.00,"description":"Exécution automatique","type":"INSTANTANE"}
+
+### Consulter l’état EXECUTED après projection (200)
+GET {{transfers}}/queries/{{createInstantTransfer.response.body.$.id}}

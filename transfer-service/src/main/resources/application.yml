@@ -6,6 +6,14 @@ spring:
     name: transfer-service
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${TRANSFER_DB_URL:jdbc:h2:mem:transfers;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
 
 eureka:
   client:
