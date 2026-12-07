@@ -1,0 +1,12 @@
+package ma.enset.banking.transfer.commands;
+
+import ma.enset.banking.transfer.aggregates.TransferType;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+public record CreateTransferCommand(
+        UUID id, UUID beneficiaryId, String ribSource, BigDecimal montant, String description,
+        Instant date, TransferType type) {
+}
