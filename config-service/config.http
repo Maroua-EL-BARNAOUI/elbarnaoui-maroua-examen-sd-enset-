@@ -1,0 +1,10 @@
+@configUrl = http://localhost:8888
+
+### Configuration du service de découverte
+GET {{configUrl}}/discovery-service/default
+
+### Port et configuration commune du service des bénéficiaires
+GET {{configUrl}}/beneficiary-service/default
+
+### Disponibilité du serveur de configuration
+GET {{configUrl}}/actuator/health

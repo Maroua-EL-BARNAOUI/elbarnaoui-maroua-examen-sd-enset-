@@ -33,10 +33,13 @@ Les services Java 21 utilisent Spring Boot et sont réunis dans un projet Maven 
 | Passerelle | 8080 | `http://localhost:8080` |
 | Eureka | 8761 | `http://localhost:8761` |
 | Serveur de configuration | 8888 | `http://localhost:8888` |
+| Bénéficiaires | 8081 | `http://localhost:8081` |
+| Virements | 8082 | `http://localhost:8082` |
+| Chatbot | 8083 | `http://localhost:8083` |
 
 ## État du projet
 
-Le dépôt contient le POM parent et le serveur Eureka. Pour compiler et vérifier les modules disponibles, exécuter `mvn clean verify` à la racine.
+Le dépôt contient le POM parent, le serveur Eureka et le serveur de configuration. Pour compiler et vérifier les modules disponibles, exécuter `mvn clean verify` à la racine.
 
 ### Démarrer Eureka en local
 
@@ -45,3 +48,13 @@ mvn -pl discovery-service spring-boot:run
 ```
 
 Le tableau de bord est accessible sur `http://localhost:8761`. Le fichier `discovery-service/discovery.http` permet de vérifier le tableau de bord, le registre et l’état de santé. Les clients apparaîtront dans le registre à mesure qu’ils seront démarrés. Eureka fonctionne en mode autonome et ne s’enregistre pas auprès de son propre registre.
+
+### Démarrer le serveur de configuration
+
+Après compilation, lancer la commande suivante depuis la racine, dans un second terminal.
+
+```sh
+java -jar config-service/target/config-service-0.0.1-SNAPSHOT.jar
+```
+
+Le profil `native` lit les fichiers du dossier `config-repo/`. La variable `CONFIG_REPO_LOCATION` permet de spécifier une autre URL de fichier. Le serveur expose les configurations par application et par profil, par exemple sur `http://localhost:8888/beneficiary-service/default`.
