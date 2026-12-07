@@ -1,0 +1,13 @@
+@discoveryUrl = http://localhost:8761
+
+### Tableau de bord Eureka (200, HTML)
+GET {{discoveryUrl}}/
+Accept: text/html
+
+### Registre des applications (200, JSON)
+GET {{discoveryUrl}}/eureka/apps
+Accept: application/json
+
+### État de santé du serveur (200, status UP)
+GET {{discoveryUrl}}/actuator/health
+Accept: application/json

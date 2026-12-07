@@ -22,7 +22,7 @@
     </properties>
 
     <modules>
-        <!-- Chaque service rejoint le réacteur Maven lors de son ajout. -->
+        <module>discovery-service</module>
     </modules>
 
     <dependencyManagement>

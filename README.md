@@ -36,4 +36,12 @@ Les services Java 21 utilisent Spring Boot et sont réunis dans un projet Maven 
 
 ## État du projet
 
-Le dépôt contient le socle documentaire. À partir de l’ajout du projet Maven, la commande `mvn clean verify` sera exécutée à la racine pour compiler et tester les modules disponibles. Les commandes de démarrage seront ajoutées avec les services correspondants.
+Le dépôt contient le POM parent et le serveur Eureka. Pour compiler et vérifier les modules disponibles, exécuter `mvn clean verify` à la racine.
+
+### Démarrer Eureka en local
+
+```sh
+mvn -pl discovery-service spring-boot:run
+```
+
+Le tableau de bord est accessible sur `http://localhost:8761`. Le fichier `discovery-service/discovery.http` permet de vérifier le tableau de bord, le registre et l’état de santé. Les clients apparaîtront dans le registre à mesure qu’ils seront démarrés. Eureka fonctionne en mode autonome et ne s’enregistre pas auprès de son propre registre.
