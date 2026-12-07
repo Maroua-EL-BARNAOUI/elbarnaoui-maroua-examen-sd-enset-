@@ -58,3 +58,7 @@ java -jar config-service/target/config-service-0.0.1-SNAPSHOT.jar
 ```
 
 Le profil `native` lit les fichiers du dossier `config-repo/`. La variable `CONFIG_REPO_LOCATION` permet de spécifier une autre URL de fichier. Le serveur expose les configurations par application et par profil, par exemple sur `http://localhost:8888/beneficiary-service/default`.
+
+### Règles des virements
+
+Le compte source dispose d’un solde simulé de 1 000 à 21 000 DH, déterminé par son RIB. Un virement commence en `PENDING` avec un montant strictement supérieur à 100 DH. Après enregistrement de l’événement de création, un processeur dédié envoie la commande d’exécution des virements `INSTANTANE`. Si une première transition a déjà rendu le virement terminal, le processeur peut reprendre sans réexécuter le virement.

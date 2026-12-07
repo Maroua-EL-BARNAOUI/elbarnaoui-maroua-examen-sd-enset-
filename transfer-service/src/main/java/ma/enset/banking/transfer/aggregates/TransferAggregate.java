@@ -16,12 +16,19 @@ import org.axonframework.modelling.command.AggregateLifecycle;
 import org.axonframework.spring.stereotype.Aggregate;
 
 import java.math.BigDecimal;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Aggregate
 public class TransferAggregate {
 
     private static final BigDecimal MINIMUM_AMOUNT = BigDecimal.valueOf(100);
+    private static final Map<TransferStatus, Set<TransferStatus>> ALLOWED_TRANSITIONS = Map.of(
+            TransferStatus.PENDING, Set.of(TransferStatus.EXECUTED, TransferStatus.REJECTED, TransferStatus.CANCELED),
+            TransferStatus.EXECUTED, Set.of(),
+            TransferStatus.REJECTED, Set.of(),
+            TransferStatus.CANCELED, Set.of());
 
     @AggregateIdentifier
     private UUID id;
@@ -40,16 +47,19 @@ public class TransferAggregate {
 
     @CommandHandler
     public void handle(ExecuteTransferCommand command) {
+        requireTransition(TransferStatus.EXECUTED);
         AggregateLifecycle.apply(new TransferExecutedEvent(id));
     }
 
     @CommandHandler
     public void handle(RejectTransferCommand command) {
+        requireTransition(TransferStatus.REJECTED);
         AggregateLifecycle.apply(new TransferRejectedEvent(id));
     }
 
     @CommandHandler
     public void handle(CancelTransferCommand command) {
+        requireTransition(TransferStatus.CANCELED);
         AggregateLifecycle.apply(new TransferCanceledEvent(id));
     }
 
@@ -72,6 +82,13 @@ public class TransferAggregate {
     @EventSourcingHandler
     public void on(TransferCanceledEvent event) {
         status = TransferStatus.CANCELED;
+    }
+
+    private void requireTransition(TransferStatus target) {
+        if (!ALLOWED_TRANSITIONS.get(status).contains(target)) {
+            throw new TransferRuleException(TransferRuleException.Code.INVALID_TRANSITION,
+                    "Transition interdite de " + status + " vers " + target + ".");
+        }
     }
 
     private static void validateCreation(CreateTransferCommand command) {
